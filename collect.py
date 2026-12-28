@@ -57,7 +57,7 @@ def veezi(cinema):
     parser = Films()
     parser.feed(page)
     events = []
-        for block in re.findall(r'<script[^>]*application/ld\+json[^>]*>(.*?)</script>', page, re.S):
+    for block in re.findall(r'<script[^>]*application/ld\+json[^>]*>(.*?)</script>', page, re.S):
         data = json.loads(block)
         if isinstance(data, list):
             events = data
