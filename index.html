@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en-NZ">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="apple-mobile-web-app-title" content="Movies">
+<title>Movies</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0 auto;max-width:640px;padding:14px;background:#fff;color:#111;font:20px/1.4 system-ui,sans-serif}
+h1{font-size:32px;margin:4px 0 12px}
+#days{display:flex;gap:8px;overflow-x:auto;position:sticky;top:0;background:#fff;padding:8px 0}
+#days button{flex:0 0 auto;min-height:60px;padding:8px 18px;font:600 20px system-ui;border:2px solid #111;border-radius:12px;background:#fff;color:#111}
+#days button.on{background:#111;color:#fff}
+article{border:2px solid #bbb;border-radius:16px;padding:14px;margin:14px 0}
+.top{display:flex;gap:14px}
+.top img{width:90px;height:132px;object-fit:cover;border-radius:8px}
+h2{font-size:26px;margin:0 0 6px;line-height:1.2}
+.rating{display:inline-block;border:2px solid #111;border-radius:6px;padding:0 8px;font-weight:700;font-size:17px}
+h3{font-size:20px;margin:16px 0 8px}
+.times{display:flex;flex-wrap:wrap;gap:10px}
+.times a{min-width:120px;text-align:center;padding:14px 10px;border-radius:12px;background:#0b4f9c;color:#fff;font-weight:700;font-size:22px;text-decoration:none}
+.about{display:block;margin-top:12px;padding:14px 10px;text-align:center;border:2px solid #0b4f9c;border-radius:12px;color:#0b4f9c;font-weight:700;text-decoration:none}
+.warn{background:#fff3c4;border-radius:12px;padding:12px;margin:10px 0}
+footer{font-size:17px;margin:24px 0}
+</style>
+</head>
+<body>
+<h1>Movies</h1>
+<div id="warnings"></div>
+<nav id="days"></nav>
+<main id="list">Loading...</main>
+<footer id="foot"></footer>
+<script>
+const $ = id => document.getElementById(id);
+const el = (tag, text, cls) => { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; };
+const nzNow = () => new Date().toLocaleString("sv-SE", {timeZone: "Pacific/Auckland"}).replace(" ", "T").slice(0, 16);
+const addDay = (d, n) => { const x = new Date(d + "T12:00:00Z"); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
+const label = d => { const today = nzNow().slice(0, 10);
+  if (d === today) return "Today";
+  if (d === addDay(today, 1)) return "Tomorrow";
+  return new Date(d + "T12:00:00Z").toLocaleDateString("en-NZ", {weekday: "short", day: "numeric", month: "short", timeZone: "UTC"}); };
+const clock = s => { const [h, m] = s.slice(11, 16).split(":").map(Number); return ((h % 12) || 12) + ":" + String(m).padStart(2, "0") + (h < 12 ? " am" : " pm"); };
+let data, day;
+
+function draw() {
+  const now = nzNow();
+  const days = [...new Set(data.cinemas.flatMap(c => c.sessions.filter(s => s.start >= now).map(s => s.start.slice(0, 10))))].sort();
+  if (!days.includes(day)) day = days[0];
+  $("days").replaceChildren(...days.map(d => { const b = el("button", label(d), d === day ? "on" : "");
+    b.onclick = () => { day = d; draw(); scrollTo(0, 0); }; return b; }));
+
+  const films = new Map();
+  for (const c of data.cinemas) for (const s of c.sessions) {
+    if (s.start.slice(0, 10) !== day || s.start < now) continue;
+    const key = s.title.toLowerCase().replace(/[^a-z0-9]/g, "");
+    if (!films.has(key)) films.set(key, {title: s.title, rating: "", desc: "", poster: "", at: new Map()});
+    const f = films.get(key);
+    if (!f.rating || f.rating === "TBC") f.rating = s.rating || f.rating;
+    f.desc = f.desc || s.desc; f.poster = f.poster || s.poster;
+    if (!f.at.has(c.name)) f.at.set(c.name, []);
+    f.at.get(c.name).push(s);
+  }
+
+  const cards = [...films.values()].sort((a, b) => a.title.localeCompare(b.title)).map(f => {
+    const card = el("article"), top = el("div", "", "top"), head = el("div");
+    if (f.poster) { const i = el("img"); i.src = f.poster; i.alt = ""; i.loading = "lazy"; i.onerror = () => i.remove(); top.append(i); }
+    head.append(el("h2", f.title));
+    if (f.rating) head.append(el("span", f.rating, "rating"));
+    top.append(head); card.append(top);
+    const about = el("a", "What is it about? (Google)", "about"); about.href = "https://www.google.com/search?q=" + encodeURIComponent(f.title + " movie"); about.target = "_blank"; about.rel = "noopener"; card.append(about);
+    for (const [name, list] of f.at) {
+      const row = el("div", "", "times");
+      list.sort((a, b) => a.start.localeCompare(b.start)).forEach(s => { const a = el("a", clock(s.start)); a.href = s.book; row.append(a); });
+      card.append(el("h3", name), row);
+    }
+    return card;
+  });
+  $("list").replaceChildren(...(cards.length ? cards : [el("p", "No more sessions to show.")]));
+
+  const warnings = data.cinemas.filter(c => !c.ok).map(c => {
+    const w = el("p", "Could not get times for " + c.name + ". ", "warn"), a = el("a", "Open their website");
+    a.href = c.url; w.append(a); if (c.phone) w.append(" or ring " + c.phone); return w; });
+  if (Date.now() - new Date(data.updated) > 36 * 3600e3) warnings.unshift(el("p", "These times may be out of date. Please check with the cinema.", "warn"));
+  $("warnings").replaceChildren(...warnings);
+  $("foot").textContent = "Times last updated " + label(data.updated.slice(0, 10)) + " at " + clock(data.updated) + " (Auckland time).";
+}
+
+const load = () => window.SAMPLE ? Promise.resolve(window.SAMPLE) : fetch("data.json", {cache: "no-store"}).then(r => r.json());
+const refresh = () => load().then(d => { data = d; draw(); });
+refresh().catch(() => { $("list").textContent = "Sorry, the times could not load. Please try again later."; });
+// Coming back from Google keeps the chosen day.
+document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh().catch(() => {}); });
+</script>
+</body>
+</html>
