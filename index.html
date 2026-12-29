@@ -8,12 +8,13 @@
 <title>Movies</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0 auto;max-width:640px;padding:14px;background:#fff;color:#111;font:20px/1.4 system-ui,sans-serif}
-h1{font-size:32px;margin:4px 0 12px}
-#days{display:flex;gap:8px;overflow-x:auto;position:sticky;top:0;background:#fff;padding:8px 0}
-#days button{flex:0 0 auto;min-height:60px;padding:8px 18px;font:600 20px system-ui;border:2px solid #111;border-radius:12px;background:#fff;color:#111}
-#days button.on{background:#111;color:#fff}
-article{border:2px solid #bbb;border-radius:16px;padding:14px;margin:14px 0}
+body{margin:0 auto;max-width:640px;padding:14px;background:#16253b;color:#111;font:20px/1.4 system-ui,sans-serif}
+h1{font-size:32px;margin:4px 0 12px;color:#fff}
+html{background:#16253b}
+#days{display:flex;gap:8px;overflow-x:auto;position:sticky;top:0;background:#16253b;padding:8px 0}
+#days button{flex:0 0 auto;min-height:60px;padding:8px 18px;font:600 20px system-ui;border:2px solid #fff;border-radius:12px;background:#16253b;color:#fff}
+#days button.on{background:#ffd54a;border-color:#ffd54a;color:#111}
+article{background:#fff;border-radius:16px;padding:14px;margin:14px 0}
 .top{display:flex;gap:14px}
 .top img{width:90px;height:132px;object-fit:cover;border-radius:8px}
 h2{font-size:26px;margin:0 0 6px;line-height:1.2}
@@ -23,15 +24,16 @@ h3{font-size:20px;margin:16px 0 8px}
 .times a{min-width:120px;text-align:center;padding:14px 10px;border-radius:12px;background:#0b4f9c;color:#fff;font-weight:700;font-size:22px;text-decoration:none}
 .about{display:block;margin-top:12px;padding:14px 10px;text-align:center;border:2px solid #0b4f9c;border-radius:12px;color:#0b4f9c;font-weight:700;text-decoration:none}
 .warn{background:#fff3c4;border-radius:12px;padding:12px;margin:10px 0}
-footer{font-size:17px;margin:24px 0}
+#updated{font-size:17px;margin:4px 0 0;color:#fff}
+#list>p{color:#fff}
 </style>
 </head>
 <body>
 <h1>Movies</h1>
 <div id="warnings"></div>
 <nav id="days"></nav>
+<p id="updated"></p>
 <main id="list">Loading...</main>
-<footer id="foot"></footer>
 <script>
 const $ = id => document.getElementById(id);
 const el = (tag, text, cls) => { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; };
@@ -69,7 +71,7 @@ function draw() {
     head.append(el("h2", f.title));
     if (f.rating) head.append(el("span", f.rating, "rating"));
     top.append(head); card.append(top);
-    const about = el("a", "What is it about? (Google)", "about"); about.href = "https://www.google.com/search?q=" + encodeURIComponent(f.title + " movie"); about.target = "_blank"; about.rel = "noopener"; card.append(about);
+    const about = el("a", "What is it about?", "about"); about.href = "https://www.google.com/search?q=" + encodeURIComponent(f.title + " movie"); about.target = "_blank"; about.rel = "noopener"; card.append(about);
     for (const [name, list] of f.at) {
       const row = el("div", "", "times");
       list.sort((a, b) => a.start.localeCompare(b.start)).forEach(s => { const a = el("a", clock(s.start)); a.href = s.book; row.append(a); });
@@ -84,7 +86,7 @@ function draw() {
     a.href = c.url; w.append(a); if (c.phone) w.append(" or ring " + c.phone); return w; });
   if (Date.now() - new Date(data.updated) > 36 * 3600e3) warnings.unshift(el("p", "These times may be out of date. Please check with the cinema.", "warn"));
   $("warnings").replaceChildren(...warnings);
-  $("foot").textContent = "Times last updated " + label(data.updated.slice(0, 10)) + " at " + clock(data.updated) + " (Auckland time).";
+  $("updated").textContent = "Times last updated " + label(data.updated.slice(0, 10)) + " at " + clock(data.updated) + ".";
 }
 
 const load = () => window.SAMPLE ? Promise.resolve(window.SAMPLE) : fetch("data.json", {cache: "no-store"}).then(r => r.json());
