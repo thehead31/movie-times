@@ -1,7 +1,8 @@
 name: Update cinema times
 on:
   schedule:
-    - cron: "17 17 * * *"   # early morning in Auckland
+    - cron: "0 5 * * *"   # 5am Auckland time, summer and winter
+      timezone: "Pacific/Auckland"
   workflow_dispatch:
   push:
 permissions:
@@ -19,7 +20,7 @@ jobs:
         with:
           python-version: "3.12"
       - run: python collect.py
-      - run: mkdir site && cp index.html data.json site/
+      - run: mkdir site && cp index.html data.json manifest.webmanifest icon-*.png site/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
